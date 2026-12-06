@@ -6,14 +6,14 @@ const treeEl = getEl("tree");
 const refreshBtn = getEl("refreshBtn");
 const harrisonLink = getEl("harrison-link");
 
-const expandedKeys = new Set();
+const expandedState = new Map();
 
 refreshBtn.addEventListener("click", loadTabs);
 harrisonLink.addEventListener("click", loadCredits);
 document.addEventListener("DOMContentLoaded", loadTabs);
 
 async function loadCredits() {
-	const tabs = await chrome.tabs.query({ currentWindow: true });
+	const tabs = await chrome.tabs.query({});
 
 	const existingTab = tabs.find((tab) => {
 		return tab.url && tab.url.startsWith(harrisonLink.href);
@@ -321,18 +321,16 @@ function initializeExpandedState(root) {
 			return;
 		}
 
-		if (!expandedKeys.has(node.key)) {
+		if (!expandedState.has(node.key)) {
 			const shouldDefaultOpen =
 				node.type === "origin" ||
 				node.type === "duplicates" ||
 				node.containsActive;
 
-			if (shouldDefaultOpen) {
-				expandedKeys.add(node.key);
-			}
+			expandedState.set(node.key, shouldDefaultOpen);
 		}
 
-		node.isExpanded = expandedKeys.has(node.key);
+		node.isExpanded = expandedState.get(node.key) === true;
 	});
 }
 
@@ -449,11 +447,10 @@ function renderNode(node, depth) {
 		expander.addEventListener("click", (event) => {
 			event.stopPropagation();
 
-			if (expandedKeys.has(node.key)) {
-				expandedKeys.delete(node.key);
-			} else {
-				expandedKeys.add(node.key);
-			}
+			console.log('expander click', expandedState.get(node.key), node.key);
+
+			const current = expandedState.get(node.key) === true;
+			expandedState.set(node.key, !current);
 
 			loadTabs();
 		});
